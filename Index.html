@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Expense - Pink Theme</title>
+    <style>
+        :root {
+            --primary-pink: #ff85a1;
+            --soft-pink: #fbb1bd;
+            --light-pink: #ffe5ec;
+            --dark-pink: #c9184a;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-pink);
+            color: #4a4a4a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(255, 133, 161, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h2 {
+            color: var(--dark-pink);
+            text-align: center;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: var(--light-pink);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .input-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--dark-pink);
+        }
+
+        input, select {
+            padding: 12px;
+            border: 2px solid var(--soft-pink);
+            border-radius: 8px;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        input:focus {
+            border-color: var(--primary-pink);
+        }
+
+        button {
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--dark-pink);
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background-color: var(--primary-pink);
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--soft-pink);
+            font-size: 0.9rem;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .utama { background-color: #ff4d6d; }
+        .sekunder { background-color: #ff85a1; }
+        .tersier { background-color: #fbb1bd; }
+
+        .loading-text {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--dark-pink);
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Catatan Pengeluaran 🌸</h2>
+
+    <div class="input-group">
+        <div class="input-field">
+            <label>Nama Barang / Jasa</label>
+            <input type="text" id="namaBarang" placeholder="Misal: Kopi Cantik">
+        </div>
+
+        <div class="input-field">
+            <label>Prioritas</label>
+            <select id="prioritas">
+                <option value="Utama">Utama (Penting Banget)</option>
+                <option value="Sekunder">Sekunder (Biasa)</option>
+                <option value="Tersier">Tersier (Keinginan)</option>
+            </select>
+        </div>
+
+        <div class="input-field">
+            <label>Harga (Rp)</label>
+            <input type="number" id="harga" placeholder="Contoh: 50000">
+        </div>
+
+        <button id="btnSetor" onclick="kirimKeSheet()">Setor ke Google Sheets 🎀</button>
+        <p id="status" class="loading-text">Sedang mengirim data... sabar ya ✨</p>
+    </div>
+
+    <table id="tabelPengeluaran">
+        <thead>
+            <tr>
+                <th>Nama</th>
+                <th>Prioritas</th>
+                <th>Harga</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+</div>
+
+<script>
+    // 1. GANTI URL DI BAWAH INI DENGAN URL WEB APP ANDA DARI GOOGLE APPS SCRIPT
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbwdTscU5Xwz6wjyCMEgH434FDyH8SZCt8B6q_BP02YgLvCBDqwniwmA_KdzWxlzZQbxHQ/exec';
+
+    async function kirimKeSheet() {
+        const nama = document.getElementById('namaBarang').value;
+        const prioritas = document.getElementById('prioritas').value;
+        const harga = document.getElementById('harga').value;
+        const btn = document.getElementById('btnSetor');
+        const statusText = document.getElementById('status');
+
+        // Validasi Sederhana
+        if (!nama || !harga) {
+            alert('Jangan dikosongkan ya, cantik! ✨');
+            return;
+        }
+
+        // Tampilan Loading
+        btn.disabled = true;
+        btn.innerText = "Mengirim...";
+        statusText.style.display = "block";
+
+        // Siapkan Data
+        const formData = new FormData();
+        formData.append('nama', nama);
+        formData.append('prioritas', prioritas);
+        formData.append('harga', harga);
+
+        try {
+            const response = await fetch(scriptURL, { 
+                method: 'POST', 
+                body: formData 
+            });
+
+            if (response.ok) {
+                alert('Yess! Data sudah tersimpan di Google Sheets 🌸');
+                tambahKeTabelLokal(nama, prioritas, harga);
+                resetForm();
+            } else {
+                throw new Error('Gagal mengirim');
+            }
+        } catch (error) {
+            console.error('Error!', error.message);
+            alert('Aduh, ada kendala koneksi. Coba cek URL Web App Anda!');
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Setor ke Google Sheets 🎀";
+            statusText.style.display = "none";
+        }
+    }
+
+    function tambahKeTabelLokal(nama, prioritas, harga) {
+        const tbody = document.querySelector('#tabelPengeluaran tbody');
+        const row = tbody.insertRow(0); // Masukkan ke paling atas tabel
+        const formatHarga = "Rp " + parseInt(harga).toLocaleString('id-ID');
+        const pClass = prioritas.toLowerCase();
+
+        row.innerHTML = `
+            <td>${nama}</td>
+            <td><span class="badge ${pClass}">${prioritas}</span></td>
+            <td>${formatHarga}</td>
+        `;
+    }
+
+    function resetForm() {
+        document.getElementById('namaBarang').value = '';
+        document.getElementById('harga').value = '';
+    }
+</script>
+
+</body>
+</html>
